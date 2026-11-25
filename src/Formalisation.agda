@@ -188,6 +188,11 @@ module _
                                                             in 
                                                               subst id (sym w≡x∘≡∘subTσy≡subTσz) subTσy≡subTσz
 
+    -- injective?
+    remove-subT : {t t' : Term} (σ : Sub) → subT σ t ≡ subT σ t' 
+                → t ≡ t'
+    remove-subT σ σt≡σt' = {!   !}
+
     -- ⟦ σ a ⟧ backword
     subA-lemma⁻ : (σ : Sub) → a' ≡ subA σ a → (ρf : Fin flexible → D)
                 → ⟦ a' ⟧A ρf → ⟦ a ⟧A (inst ρf σ)
@@ -196,7 +201,7 @@ module _
                                                                     prdIpsymsubT      = subst id (cong (λ e → (⟦ e ⟧A ρf)) eq) ⟦a'⟧
                                                                   in 
                                                                     prdIpsymsubT→goal prdIpsymsubT
-    subA-lemma⁻ {a' = eqn w x} {a = eqn y z}    σ eq ρf ⟦w≡x⟧ = {! cong (λ e → (⟦ e ⟧A ρf)) eq !} 
+    subA-lemma⁻ {a' = eqn w x} {a = eqn y z}    σ eq ρf ⟦w≡x⟧ = remove-subT σ (subst id (cong (λ e → (⟦ e ⟧A ρf)) eq) ⟦w≡x⟧) 
     -- goal:
     --  y≡z
     -- context:
@@ -214,9 +219,9 @@ module _
                                            trans (trans (sym ⟦σt⟧≡⟦t⟧inst) ⟦σt⟧≡⟦σt'⟧) ⟦σt'⟧≡⟦t'⟧inst
                                            
     -- injective?
-    inst-toAgda : (σ : Sub) → (ρf : Fin flexible → D) → ⟦ t ⟧T (inst ρf σ) ≡ ⟦ t' ⟧T (inst ρf σ) 
+    remove-inst-eqn : (σ : Sub) → (ρf : Fin flexible → D) → ⟦ t ⟧T (inst ρf σ) ≡ ⟦ t' ⟧T (inst ρf σ) 
                 → t ≡ t'
-    inst-toAgda {t} {t'} σ ρf eq = {!   !}
+    remove-inst-eqn {t} {t'} σ ρf eq = {!   !}
     
     remove-uncurry-prd : {psym psym' : Pred} {ts : Fin (arityP psym) → Term} {ts' : Fin (arityP psym') → Term} → prd psym ts ≡ prd psym' ts' → (psym , ts) ≡ (psym' , ts')
     remove-uncurry-prd eq = {!  !}
@@ -231,7 +236,7 @@ module _
     unifyA-lemma {a = eqn x x₁} {a' = eqn x₂ x₃}        σ σa≡σa' ρf ⟦x≡x₁⟧ = let 
                                                                                 ⟦σx₂⟧≡⟦σx₃⟧ = subst id (cong (λ e → ⟦ e ⟧A ρf) σa≡σa') (cong (subT σ) ⟦x≡x₁⟧)
                                                                               in
-                                                                                inst-toAgda σ ρf (unifyT-lemma {x₂} {x₃} σ ⟦σx₂⟧≡⟦σx₃⟧ ρf)
+                                                                                remove-inst-eqn σ ρf (unifyT-lemma {x₂} {x₃} σ ⟦σx₂⟧≡⟦σx₃⟧ ρf)
     
     remove-definite : definite a' ≡ definite a → a' ≡ a
     remove-definite refl = refl
@@ -312,7 +317,7 @@ module _
                                                                                                       let
                                                                                                           ⟦t⟧ = toAgda s=t∧p→c (inst ρf σ)
                                                                                                           ⟦p'⟧ = (subLA-lemma σ ρf (subst id (cong (λ e → ⟦ e ⟧LA ρf) σp) ⟦p⟧))
-                                                                                                          s≡t = (inst-toAgda σ ρf (unifyT-lemma {s} {t} σ σs≡σt ρf))
+                                                                                                          s≡t = (remove-inst-eqn σ ρf (unifyT-lemma {s} {t} σ σs≡σt ρf))
                                                                                                       in
                                                                                                           ⟦t⟧ (Insert-⟦⟧LA (inst ρf σ) ins s≡t ⟦p'⟧)
                                                                                                     )
