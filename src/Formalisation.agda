@@ -235,11 +235,6 @@ module _
                                         in
                                            trans (trans (sym ⟦σt⟧≡⟦t⟧) ⟦σt⟧≡⟦σt'⟧) ⟦σt'⟧≡⟦t'⟧
                                            
-    ---- injective?
-    --remove-inst-eqn : (σ : Sub) → (ρf : Fin flexible → D) → ⟦ t ⟧T (inst ρf σ) ≡ ⟦ t' ⟧T (inst ρf σ) 
-    --            → t ≡ t'
-    --remove-inst-eqn {t} {t'} σ ρf eq = {!   !}
-    
     remove-prd₁ : {psym psym' : Pred} {ts : Fin (arityP psym) → Term} {ts' : Fin (arityP psym') → Term} → prd psym ts ≡ prd psym' ts' → psym ≡ psym'
     remove-prd₁ refl = refl
     
@@ -277,7 +272,7 @@ module _
     Insert-⟦⟧LA ρf zero      ⟦a⟧ρf ⟦p⟧ρf = ⟦a⟧ρf , ⟦p⟧ρf
     Insert-⟦⟧LA ρf (suc ins) ⟦a⟧ρf ⟦p⟧ρf = proj₁ ⟦p⟧ρf , Insert-⟦⟧LA ρf ins ⟦a⟧ρf (proj₂ ⟦p⟧ρf)
     
-    -- why {a = x'} is need ?
+    -- why {a = x'} is needed ?
     subLA-lemma : (σ : Sub) → (ρf : Fin flexible → D) → ⟦ List.map (subA σ) p ⟧LA ρf → ⟦ p ⟧LA (inst ρf σ)
     subLA-lemma {[]}      σ ρf ⟦[]⟧ = ⟦[]⟧
     subLA-lemma {x' ∷ p'} σ ρf ⟦σp⟧ = subA-lemma⁻ {a = x'} σ refl ρf (proj₁ ⟦σp⟧) , subLA-lemma σ ρf (proj₂ ⟦σp⟧)
@@ -334,7 +329,6 @@ module _
                                                                                                           ⟦p'⟧   = (subLA-lemma σ ρf (subst id (cong (λ e → ⟦ e ⟧LA ρf) σp') ⟦p⟧))
                                                                                                           ⟦s⟧≡⟦t⟧ = unifyT-lemma {s} {t} σ σs≡σt ρf
                                                                                                       in
-                                                                                                          --⟦t⟧ (Insert-⟦⟧LA (inst ρf σ) ins s≡t ⟦p'⟧)
                                                                                                           ⟦t⟧ (Insert-⟦⟧LA (inst ρf σ) ins ⟦s⟧≡⟦t⟧ ⟦p'⟧)
                                                                                                                         )
     toAgda (eq·sym p→s=t                                                         )  ρf = sym ∘ toAgda p→s=t ρf
