@@ -198,7 +198,7 @@ module _
     -- ⟦ σ a ⟧
     subA-lemma : (σ : Sub) → a' ≡ subA σ a → (ρf : Fin flexible → D) 
                → ⟦ a ⟧A (inst ρf σ) → ⟦ a' ⟧A ρf
-    subA-lemma {a = prd psym ts}            σ eq ρf ⟦ts⟧ = let
+    subA-lemma {a = prd psym ts}            σ eq ρf ⟦ts⟧   = let
                                                               ⟦a'⟧ρf≡⟦σtsz⟧ = cong (λ e → (⟦ e ⟧A ρf)) eq
                                                               ⟦σtsz⟧       = subst (prdI psym) (sym (funext λ i → subT-lemma σ ρf (ts i))) ⟦ts⟧
                                                             in
@@ -288,7 +288,7 @@ module _
                                                                                                           ⟦a⟧      = ⟦t1⟧ ⟦p⟧
                                                                                                       in
                                                                                                           ⟦t2⟧ (Insert-⟦⟧LA (inst ρf σ) ins (unifyA-lemma σ σa≡σa' ρf ⟦a⟧) ⟦q'⟧)
-                                                                                                                                        )
+                                                                                                                                            )
     toAgda (sup·l {p = p} {t = t} {A = A} {q' = q'} p→s=t as'∧q'→c resp ins        σ σs≡σs' σat∧σp∧σq' σc)  ρf = λ ⟦p₁⟧ → subC-lemma σ σc ρf (
                                                                                                       let 
                                                                                                           ⟦t1⟧ = toAgda p→s=t   (inst ρf σ)
@@ -301,7 +301,7 @@ module _
                                                                                                           --{!⟦t2⟧ (Insert-⟦⟧LA (inst ρf σ) ins (subst (λ e → ⟦ _ e ⟧A (inst ρf σ)) (sym (⟦t1⟧ ⟦p₁⟧)) ⟦at⟧) ⟦q'⟧) !}
                                                                                                           {!(sym (⟦t1⟧ ⟦p⟧)) !}
                                                                                                                                             )
-    toAgda (sup·r {p = p} {s = s} {q = q} {A = A} {s' = s'} p→s=t q→as' resp      σ σs≡σs' σp∧σq     σat) ρf = λ ⟦p₁⟧ → subC-lemma σ σat ρf (
+    toAgda (sup·r {p = p} {s = s} {q = q} {A = A} {s' = s'} p→s=t q→as' resp      σ σs≡σs' σp∧σq      σat)  ρf = λ ⟦p₁⟧ → subC-lemma σ σat ρf (
                                                                                                       let
                                                                                                           ⟦t1⟧      = toAgda p→s=t   (inst ρf σ)
                                                                                                           ⟦t2⟧      = toAgda q→as'   (inst ρf σ)
@@ -312,7 +312,7 @@ module _
                                                                                                       in
                                                                                                           {!⟦t1⟧ ⟦p⟧!}
                                                                                                                                              )
-    toAgda (fac {a = a} {a' = a'}                           a∧a'∧p'→c insa insa'  σ σa≡σa' σa'∧σp' σc)  ρf = λ ⟦p⟧ → subC-lemma σ σc ρf (
+    toAgda (fac {a = a} {a' = a'}                           a∧a'∧p'→c insa insa'  σ σa≡σa' σa'∧σp' σc) ρf = λ ⟦p⟧ → subC-lemma σ σc ρf   (
                                                                                                       let
                                                                                                           ⟦t⟧  = toAgda a∧a'∧p'→c  (inst ρf σ)
                                                                                                           -- subA σ a ≡ subA σ a
@@ -323,12 +323,12 @@ module _
                                                                                                       in
                                                                                                           ⟦t⟧ (Insert-⟦⟧LA (inst ρf σ) insa ⟦a⟧ (Insert-⟦⟧LA (inst ρf σ) insa' ⟦a'⟧ ⟦p'⟧))
                                                                                                                                         )
-    toAgda (eq·res {s = s} {t = t}                          s=t∧p'→c   ins σ σs≡σt σp' σc) ρf = λ ⟦p⟧ → subC-lemma σ σc ρf (
+    toAgda (eq·res {s = s} {t = t}                          s=t∧p'→c   ins σ σs≡σt σp' σc)  ρf = λ ⟦p⟧ → subC-lemma σ σc ρf (
                                                                                                       let
                                                                                                           ⟦t⟧    = toAgda s=t∧p'→c (inst ρf σ)
                                                                                                           ⟦p'⟧   = (subLA-lemma σ ρf (subst id (cong (λ e → ⟦ e ⟧LA ρf) σp') ⟦p⟧))
                                                                                                           ⟦s⟧≡⟦t⟧ = unifyT-lemma {s} {t} σ σs≡σt ρf
                                                                                                       in
                                                                                                           ⟦t⟧ (Insert-⟦⟧LA (inst ρf σ) ins ⟦s⟧≡⟦t⟧ ⟦p'⟧)
-                                                                                                                        )
-    toAgda (eq·sym p→s=t                                                         )  ρf = sym ∘ toAgda p→s=t ρf
+                                                                                                                            )
+    toAgda (eq·sym p→s=t                                                         )          ρf = sym ∘ toAgda p→s=t ρf
