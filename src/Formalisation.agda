@@ -50,11 +50,13 @@ module _
 
   variable
     a a'         : Atom
-    c d          : Conclusion
+    c c' d       : Conclusion
     p p' q q' r  : List Atom
     s s' t t'    : Term
     A            : Term → Atom   -- A[l] ≡ A l
     psym         : Pred
+    h h' n       : Horn
+    Γ Γ'         : List Horn
 
   Sub : Set
   Sub = Fin flexible → Term
@@ -78,67 +80,79 @@ module _
   subC σ (definite x) = definite (subA σ x)
   subC σ goal         = goal
   
+  subH : Sub → Horn → Horn
+  subH σ (p , c) = List.map (subA σ) p , subC σ c
+  
   --           A
   -- Term -----------> Atom
   --  |                |
-  --  | subT           | subA == map subT
+  --  | Rel            | MapA Rel
   --  v                v
   -- Term -----------> Atom
   --           A
-  --RespectsSub : (Term → Atom) → Set
-  --RespectsSub A = ∀ (σ : Sub) (t : Term) → A (subT σ t) ≡ subA σ (A t)
   
   data MapA (R : Term → Term → Set) : Atom → Atom → Set where
     prd : {ts ts' : Fin (arityP psym) → Term} → (∀ (i : Fin (arityP psym)) → R (ts i) (ts' i)) → MapA R (prd psym ts) (prd psym ts')
-    eqn : {t₁ t₂ t₃ t₄ : Term}                                             → R t₁ t₃ → R t₂ t₄ → MapA R (eqn t₁ t₂) (eqn t₃ t₄)
-    
+    eqn : {t₁ t₂ t₃ t₄ : Term}                                             → R t₁ t₃ → R t₂ t₄ → MapA R (eqn t₁   t₂) (eqn t₃   t₄)
 
   RespectsRel : (Term → Atom) → Set₁
   RespectsRel A =  ∀ (t t' : Term) (R : Term → Term → Set) → R t t' → MapA R (A t) (A t')
   
-  data HVCC : Horn → Set₁ where
+  infix 2 _∈_ 
+  data _∈_ {X : Set} : X → List X → Set where
+    zero : ∀ {x xs}    → x ∈ x ∷ xs
+    suc  : ∀ {x x' xs} → x ∈ xs → x ∈ x' ∷ xs
+  
+  data HVCC (Γ : List Horn) : Horn → Set₁ where
+    -- Axiom
+    axiom : h ∈ Γ → HVCC Γ h
+    eq·sym : HVCC Γ (p , definite (eqn s t))
+           → HVCC Γ (p , definite (eqn t s))
+
     -- elim clause
-    res    : HVCC (p , definite a)
-           → HVCC (q , c)
+    res    : HVCC Γ (p , definite a)
+           → HVCC Γ (q , c)
            → Insert a' q' q
            → (σ : Sub) → subA σ a ≡ subA σ a'
-           → r ≡ List.map (subA σ) p ++ List.map (subA σ) q'
-           → d ≡ subC σ c
-           → HVCC (r , d)
-    sup·l  : HVCC (p , definite (eqn s t)) 
-           → HVCC (q , c)
+           → r  ≡ List.map (subA σ) p ++ List.map (subA σ) q'
+           → d  ≡ subC σ c
+           → Γ  ≡ List.map (subH σ) Γ
+           → HVCC Γ (r , d)
+    sup·l  : HVCC Γ (p , definite (eqn s t)) 
+           → HVCC Γ (q , c)
            → RespectsRel A
            → Insert (A s') q' q
            → (σ : Sub) → subT σ s ≡ subT σ s'
            → r ≡ subA σ (A t) ∷ List.map (subA σ) p ++ List.map (subA σ) q'
            → d ≡ subC σ c
-           → HVCC (r , d)
-    sup·r  : HVCC (p , definite (eqn s t))
-           → HVCC (q , definite (A s'))
+           → Γ  ≡ List.map (subH σ) Γ
+           → HVCC Γ (r , d)
+    sup·r  : HVCC Γ (p , definite (eqn s t))
+           → HVCC Γ (q , definite (A s'))
            → RespectsRel A
            → (σ : Sub) → subT σ s ≡ subT σ s'
            → r ≡ List.map (subA σ) p ++ List.map (subA σ) q
            → d ≡ subC σ (definite (A t))
-           → HVCC (r , d)
+           → Γ  ≡ List.map (subH σ) Γ
+           → HVCC Γ (r , d)
     
     -- elim atom
-    fac    : HVCC (q , c)   -- q ≡ insert a (insert a' p') q
+    fac    : HVCC Γ (q , c)   -- q ≡ insert a (insert a' p') q
            → Insert a  p  q
            → Insert a' p' p
            → (σ : Sub) → subA σ a ≡ subA σ a'
            → r ≡ List.map (subA σ) (a' ∷ p') 
            → d ≡ subC σ c
-           → HVCC (r , d)
-    eq·res : HVCC (p , c)
+           → Γ  ≡ List.map (subH σ) Γ
+           → HVCC Γ (r , d)
+    eq·res : HVCC Γ (p , c)
            → Insert (eqn s t) p' p
            → (σ : Sub) → subT σ s ≡ subT σ t
            → r ≡ List.map (subA σ) p'
            → d ≡ subC σ c
-           → HVCC (r , d)
+           → Γ  ≡ List.map (subH σ) Γ
+           → HVCC Γ (r , d)
 
-    -- axiom
-    eq·sym : HVCC (p , definite (eqn s t))
-           → HVCC (p , definite (eqn t s))
 
   record Structure : Set₁ where
     field
@@ -179,6 +193,10 @@ module _
     
     ⟦_⟧H : Horn → (Fin flexible → D) → Set
     ⟦ p , c ⟧H ρf = ⟦ p ⟧LA ρf → ⟦ c ⟧C ρf
+    
+    ⟦_⟧LH : List Horn → (Fin flexible → D) → Set
+    ⟦ []     ⟧LH ρf = ⊤
+    ⟦ x ∷ xs ⟧LH ρf = ⟦ x ⟧H ρf × ⟦ xs ⟧LH ρf
 
     -- instantiation
     -- λi → ⟦σi⟧T ρf
@@ -276,6 +294,10 @@ module _
     subC-lemma {d = definite a'} {c = definite a} σ eq ρf ⟦a⟧ = subA-lemma σ (remove-definite eq) ρf ⟦a⟧
     subC-lemma {c = goal}                         σ eq ρf ()
     
+    subC-lemma⁻ : (σ : Sub) → d ≡ subC σ c → (ρf : Fin flexible → D) → ⟦ d ⟧C ρf → ⟦ c ⟧C (inst ρf σ)
+    subC-lemma⁻ {d = definite a'} {c = definite a} σ eq ρf ⟦a'⟧ = subA-lemma⁻ σ (remove-definite eq) ρf ⟦a'⟧
+    subC-lemma⁻ {d = goal}                         σ eq ρf ()
+    
     Insert-⟦⟧LA : {a : Atom} → {p q : List Atom} → (ρf : Fin flexible → D) → Insert a p q → ⟦ a ⟧A ρf → ⟦ p ⟧LA ρf → ⟦ q ⟧LA ρf
     Insert-⟦⟧LA ρf zero      ⟦a⟧ρf ⟦p⟧ρf = ⟦a⟧ρf , ⟦p⟧ρf
     Insert-⟦⟧LA ρf (suc ins) ⟦a⟧ρf ⟦p⟧ρf = proj₁ ⟦p⟧ρf , Insert-⟦⟧LA ρf ins ⟦a⟧ρf (proj₂ ⟦p⟧ρf)
@@ -285,48 +307,71 @@ module _
     subLA-lemma {[]}      σ ρf ⟦[]⟧ = ⟦[]⟧
     subLA-lemma {x' ∷ p'} σ ρf ⟦σp⟧ = subA-lemma⁻ {a = x'} σ refl ρf (proj₁ ⟦σp⟧) , subLA-lemma σ ρf (proj₂ ⟦σp⟧)
     
+    subLA-lemma⁻ : (σ : Sub) → (ρf : Fin flexible → D) → ⟦ p ⟧LA (inst ρf σ) → ⟦ List.map (subA σ) p ⟧LA ρf
+    subLA-lemma⁻ {[]}      σ ρf ⟦[]⟧ = ⟦[]⟧
+    subLA-lemma⁻ {x' ∷ p'} σ ρf ⟦p⟧  = subA-lemma {a = x'} σ refl ρf (proj₁ ⟦p⟧) , subLA-lemma⁻ σ ρf (proj₂ ⟦p⟧)
+    
+    subH-lemma⁻ : (σ : Sub) → h' ≡ subH σ h → (ρf : Fin flexible → D) → ⟦ h' ⟧H ρf → ⟦ h ⟧H (inst ρf σ)
+    subH-lemma⁻ {h' = p' , c'} {h = p , c} σ eq ρf ⟦h'⟧ρf ⟦p⟧ = let
+                                                                  ⟦σp⟧→⟦σc⟧ = subst id (cong (λ e → ⟦ e ⟧H ρf) eq) ⟦h'⟧ρf
+                                                                  ⟦σp⟧     = subLA-lemma⁻ σ ρf ⟦p⟧
+                                                               in
+                                                                  subC-lemma⁻ {c = c} σ refl ρf (⟦σp⟧→⟦σc⟧ ⟦σp⟧)
+    
+    subLH-lemma : (σ : Sub) → (ρf : Fin flexible → D) → ⟦ List.map (subH σ) Γ ⟧LH ρf → ⟦ Γ ⟧LH (inst ρf σ)
+    subLH-lemma {[]}    σ ρf ⟦LH⟧ρf = ⟦LH⟧ρf
+    subLH-lemma {x ∷ Γ} σ ρf ⟦LH⟧ρf = subH-lemma⁻ {h = x} σ refl ρf (proj₁ ⟦LH⟧ρf) , subLH-lemma σ ρf (proj₂ ⟦LH⟧ρf)
+    
+    -- η-reduction
+    -- (λ x → f x) : A → B ≡ f : A → B
     MapA-lemma : (ρf : Fin flexible → D) → MapA (λ t₁ t₂ → ⟦ t₁ ⟧T ρf ≡ ⟦ t₂ ⟧T ρf) a a' → ⟦ a ⟧A ρf ≡ ⟦ a' ⟧A ρf
     MapA-lemma ρf (prd x)    = cong (λ x → prdI _ x) (funext x)
     MapA-lemma ρf (eqn x x₁) = cong₂ (_≡_) x x₁
     
-    toAgda : HVCC (p , c) → (ρf : Fin flexible → D) → ⟦ p , c ⟧H ρf
-    toAgda (res {p = p} {q' = q'}                   p→a   a'∧q'→c       ins        σ σa≡σa' σp∧σq'     σc)  ρf = λ ⟦p₁⟧ → subC-lemma σ σc ρf (
-
+    toAgda : HVCC Γ (p , c) → (ρf : Fin flexible → D) → ⟦ Γ ⟧LH ρf → ⟦ p , c ⟧H ρf
+    toAgda (axiom zero)      ρf ⟦Γ⟧ρf = λ ⟦p⟧ → (proj₁ ⟦Γ⟧ρf) ⟦p⟧
+    toAgda (axiom (suc h∈Γ)) ρf ⟦Γ⟧ρf = λ ⟦p⟧ → (toAgda (axiom h∈Γ) ρf (proj₂ ⟦Γ⟧ρf)) ⟦p⟧
+    toAgda (eq·sym p→s=t) ρf ⟦Γ⟧ρf = sym ∘ toAgda p→s=t ρf ⟦Γ⟧ρf
+    toAgda (res {p = p} {q' = q'} p→a a'∧q'→c ins σ σa≡σa' σp∧σq' σc σΓ) ρf ⟦Γ⟧ρf = λ ⟦p₁⟧ → subC-lemma σ σc ρf (
                                                                                                       let 
-                                                                                                          ⟦t1⟧     = toAgda p→a (inst ρf σ)
-                                                                                                          ⟦t2⟧     = toAgda a'∧q'→c (inst ρf σ)
+                                                                                                          ⟦Γ⟧      = subLH-lemma σ ρf (subst id (cong (λ e → ⟦ e ⟧LH ρf) σΓ) ⟦Γ⟧ρf)
+                                                                                                          ⟦t1⟧     = toAgda p→a     (inst ρf σ) ⟦Γ⟧
+                                                                                                          ⟦t2⟧     = toAgda a'∧q'→c (inst ρf σ) ⟦Γ⟧
                                                                                                           ⟦p⟧      = subLA-lemma σ ρf (proj₁ (split-++ (List.map (subA σ) p) (List.map (subA σ) q') ρf (subst id (cong (λ x → ⟦ x ⟧LA ρf) σp∧σq') ⟦p₁⟧)))
                                                                                                           ⟦q'⟧     = subLA-lemma σ ρf (proj₂ (split-++ (List.map (subA σ) p) (List.map (subA σ) q') ρf (subst id (cong (λ x → ⟦ x ⟧LA ρf) σp∧σq') ⟦p₁⟧)))
                                                                                                           ⟦a⟧      = ⟦t1⟧ ⟦p⟧
                                                                                                       in
                                                                                                           ⟦t2⟧ (Insert-⟦⟧LA (inst ρf σ) ins (unifyA-lemma σ σa≡σa' ρf ⟦a⟧) ⟦q'⟧)
-                                                                                                                                            )
-    toAgda (sup·l {p = p} {s = s} {t = t} {A = A} {s' = s'}{q' = q'} p→s=t as'∧q'→c resp ins        σ σs≡σs' σat∧σp∧σq' σc)  ρf = λ ⟦p₁⟧ → subC-lemma σ σc ρf (
+                                                                                                              )
+    toAgda (sup·l {p = p} {s = s} {t = t} {A = A} {s' = s'}{q' = q'} p→s=t as'∧q'→c resp ins σ σs≡σs' σat∧σp∧σq' σc σΓ) ρf ⟦Γ⟧ρf = λ ⟦p₁⟧ → subC-lemma σ σc ρf (
                                                                                                       let 
-                                                                                                          ⟦t1⟧ = toAgda p→s=t   (inst ρf σ)
-                                                                                                          ⟦t2⟧ = toAgda as'∧q'→c (inst ρf σ)
+                                                                                                          ⟦Γ⟧  = subLH-lemma σ ρf (subst id (cong (λ e → ⟦ e ⟧LH ρf) σΓ) ⟦Γ⟧ρf)
+                                                                                                          ⟦t1⟧ = toAgda p→s=t    (inst ρf σ) ⟦Γ⟧
+                                                                                                          ⟦t2⟧ = toAgda as'∧q'→c (inst ρf σ) ⟦Γ⟧
                                                                                                           -- subA σ At ≡ subA σ At
-                                                                                                          ⟦at⟧ = subA-lemma⁻ {a = (A t)} σ refl ρf (proj₁ (subst id (cong (λ e → ⟦ e ⟧LA ρf) σat∧σp∧σq') ⟦p₁⟧))
+                                                                                                          ⟦At⟧ = subA-lemma⁻ {a = (A t)} σ refl ρf (proj₁ (subst id (cong (λ e → ⟦ e ⟧LA ρf) σat∧σp∧σq') ⟦p₁⟧))
                                                                                                           ⟦p⟧  = subLA-lemma σ ρf (proj₁ (split-++ (List.map (subA σ) p) (List.map (subA σ) q') ρf (proj₂ (subst id (cong (λ e → ⟦ e ⟧LA ρf) σat∧σp∧σq') ⟦p₁⟧))))
                                                                                                           ⟦q'⟧ = subLA-lemma σ ρf (proj₂ (split-++ (List.map (subA σ) p) (List.map (subA σ) q') ρf (proj₂ (subst id (cong (λ e → ⟦ e ⟧LA ρf) σat∧σp∧σq') ⟦p₁⟧))))
                                                                                                           ⟦s'⟧≡⟦t⟧   = trans (sym (unifyT-lemma {s} {s'} σ σs≡σs' ρf)) (⟦t1⟧ ⟦p⟧)
                                                                                                       in
-                                                                                                          ⟦t2⟧ (Insert-⟦⟧LA (inst ρf σ) ins (subst id (MapA-lemma (inst ρf σ) (resp t s' (λ t₁ t₂ → ⟦ t₁ ⟧T (inst ρf σ) ≡ ⟦ t₂ ⟧T (inst ρf σ)) (sym (⟦s'⟧≡⟦t⟧)))) ⟦at⟧) ⟦q'⟧)
-                                                                                                                                            )
-    toAgda (sup·r {p = p} {s = s} {t = t} {q = q} {A = A} {s' = s'} p→s=t q→as' resp      σ σs≡σs' σp∧σq      σat)  ρf = λ ⟦p₁⟧ → subC-lemma σ σat ρf (
+                                                                                                          ⟦t2⟧ (Insert-⟦⟧LA (inst ρf σ) ins (subst id (MapA-lemma (inst ρf σ) (resp t s' (λ t₁ t₂ → ⟦ t₁ ⟧T (inst ρf σ) ≡ ⟦ t₂ ⟧T (inst ρf σ)) (sym (⟦s'⟧≡⟦t⟧)))) ⟦At⟧) ⟦q'⟧)
+                                                                                                                                                              )
+    toAgda (sup·r {p = p} {s = s} {t = t} {q = q} {A = A} {s' = s'} p→s=t q→as' resp σ σs≡σs' σp∧σq σat σΓ) ρf ⟦Γ⟧ρf = λ ⟦p₁⟧ → subC-lemma σ σat ρf (
                                                                                                       let
-                                                                                                          ⟦t1⟧      = toAgda p→s=t   (inst ρf σ)
-                                                                                                          ⟦t2⟧      = toAgda q→as'   (inst ρf σ)
+                                                                                                          ⟦Γ⟧       = subLH-lemma σ ρf (subst id (cong (λ e → ⟦ e ⟧LH ρf) σΓ) ⟦Γ⟧ρf)
+                                                                                                          ⟦t1⟧      = toAgda p→s=t   (inst ρf σ) ⟦Γ⟧
+                                                                                                          ⟦t2⟧      = toAgda q→as'   (inst ρf σ) ⟦Γ⟧
                                                                                                           ⟦p⟧       = subLA-lemma σ ρf (proj₁ (split-++ (List.map (subA σ) p) (List.map (subA σ) q) ρf (subst id (cong (λ e → ⟦ e ⟧LA ρf) σp∧σq) ⟦p₁⟧)))
                                                                                                           ⟦q⟧       = subLA-lemma σ ρf (proj₂ (split-++ (List.map (subA σ) p) (List.map (subA σ) q) ρf (subst id (cong (λ e → ⟦ e ⟧LA ρf) σp∧σq) ⟦p₁⟧)))
                                                                                                           ⟦s'⟧≡⟦t⟧   = trans (sym (unifyT-lemma {s} {s'} σ σs≡σs' ρf)) (⟦t1⟧ ⟦p⟧)
                                                                                                           ⟦As'⟧     = ⟦t2⟧ ⟦q⟧
                                                                                                       in
                                                                                                           subst id (MapA-lemma (inst ρf σ) (resp s' t (λ t₁ t₂ → ⟦ t₁ ⟧T (inst ρf σ) ≡ ⟦ t₂ ⟧T (inst ρf σ)) (⟦s'⟧≡⟦t⟧))) ⟦As'⟧ 
-                                                                                                                                             )
-    toAgda (fac {a = a} {a' = a'}                           a∧a'∧p'→c insa insa'  σ σa≡σa' σa'∧σp' σc) ρf = λ ⟦p⟧ → subC-lemma σ σc ρf   (
+                                                                                                                                                  )
+    toAgda (fac {a = a} {a' = a'} a∧a'∧p'→c insa insa' σ σa≡σa' σa'∧σp' σc σΓ) ρf ⟦Γ⟧ρf = λ ⟦p⟧ → subC-lemma σ σc ρf (
                                                                                                       let
-                                                                                                          ⟦t⟧  = toAgda a∧a'∧p'→c  (inst ρf σ)
+                                                                                                          ⟦Γ⟧  = subLH-lemma σ ρf (subst id (cong (λ e → ⟦ e ⟧LH ρf) σΓ) ⟦Γ⟧ρf)
+                                                                                                          ⟦t⟧  = toAgda a∧a'∧p'→c  (inst ρf σ) ⟦Γ⟧
                                                                                                           -- subA σ a ≡ subA σ a
                                                                                                           ⟦a⟧  = subA-lemma⁻ {a = a} σ refl ρf (subst id (sym (cong (λ e → ⟦ e ⟧A ρf) σa≡σa')) (proj₁ (subst id (cong (λ e → ⟦ e ⟧LA ρf) σa'∧σp') ⟦p⟧)))
                                                                                                           -- subA σ a' ≡ subA σ a'
@@ -334,13 +379,24 @@ module _
                                                                                                           ⟦p'⟧ = subLA-lemma σ ρf  (proj₂ (subst id (cong (λ e → ⟦ e ⟧LA ρf) σa'∧σp') ⟦p⟧))
                                                                                                       in
                                                                                                           ⟦t⟧ (Insert-⟦⟧LA (inst ρf σ) insa ⟦a⟧ (Insert-⟦⟧LA (inst ρf σ) insa' ⟦a'⟧ ⟦p'⟧))
-                                                                                                                                        )
-    toAgda (eq·res {s = s} {t = t}                          s=t∧p'→c   ins σ σs≡σt σp' σc)  ρf = λ ⟦p⟧ → subC-lemma σ σc ρf (
+                                                                                                                    )
+    toAgda (eq·res {s = s} {t = t} s=t∧p'→c ins σ σs≡σt σp' σc σΓ)  ρf ⟦Γ⟧ρf = λ ⟦p⟧ → subC-lemma σ σc ρf (
                                                                                                       let
-                                                                                                          ⟦t⟧    = toAgda s=t∧p'→c (inst ρf σ)
+                                                                                                          ⟦Γ⟧    = subLH-lemma σ ρf (subst id (cong (λ e → ⟦ e ⟧LH ρf) σΓ) ⟦Γ⟧ρf)
+                                                                                                          ⟦t⟧    = toAgda s=t∧p'→c (inst ρf σ) ⟦Γ⟧
                                                                                                           ⟦p'⟧   = (subLA-lemma σ ρf (subst id (cong (λ e → ⟦ e ⟧LA ρf) σp') ⟦p⟧))
                                                                                                           ⟦s⟧≡⟦t⟧ = unifyT-lemma {s} {t} σ σs≡σt ρf
                                                                                                       in
                                                                                                           ⟦t⟧ (Insert-⟦⟧LA (inst ρf σ) ins ⟦s⟧≡⟦t⟧ ⟦p'⟧)
-                                                                                                                            )
-    toAgda (eq·sym p→s=t                                                         )          ρf = sym ∘ toAgda p→s=t ρf
+                                                                                                      )
+
+    --Interchange-L : HVCC (h ∷ h' ∷ Γ) n → HVCC (h' ∷ h ∷ Γ) n
+    --Interchange-L Γ,h',h⊢n = {! Γ,h',h⊢n  !}
+
+    -- HVCC Γ G
+    -- Γ ⊢ G
+    -- Γ , G → G ⊢ G
+    -- List Horn ⊢ Horn
+    change-answer-type : {g : Atom} → HVCC ((g ∷ [] , goal) ∷ Γ) ([] , goal) → HVCC ((g ∷ [] , (definite g)) ∷ Γ) ([] , definite g)
+    change-answer-type {Γ = []}    Γ,G→⊥⊢⊥ = {! Γ,G→⊥⊢⊥  !}
+    change-answer-type {Γ = x ∷ Γ} Γ,G→⊥⊢⊥ = {! change-answer-type {Γ = Γ} !}
