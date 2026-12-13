@@ -429,7 +429,7 @@ trivial u = trans (trans t1 t2) (neutl u)
 \begin{frame}{Vampire Core Calculus (Nonground)}
     \begin{mathpar}
         \inferrule*[right=\textsc{Resolution}]{A \lor C \\ \neg A' \lor D}{\sigma(C \lor D)} \and
-        \inferrule*[right=\textsc{Factoring}]{A \lor A' \lor C}{\sigma(A \lor C)} \\
+        \inferrule*[right=\textsc{Factoring}]{A \lor A' \lor C}{\sigma(A' \lor C)} \\
         \inferrule*[right=\textsc{Superposition}]{l = r \lor C \\ L[l'] \lor D}{\sigma(L[r] \lor C \lor D)}
         \inferrule*[right=\textsc{Eq.\ Resolution}]{s \neq t \lor C}{\sigma(C)}
     \end{mathpar}
@@ -616,7 +616,7 @@ trivial u = trans (trans t1 t2) (neutl u)
         \end{mathpar}
         \vspace{2pt}
         \begin{mathpar}
-          \inferrule*[right=\textsc{Fac.}]{A \lor A' \lor C}{\sigma(A \lor C)}
+          \inferrule*[right=\textsc{Fac.}]{A \lor A' \lor C}{\sigma(A' \lor C)}
         \end{mathpar}
         \vspace{2pt}
         \begin{mathpar}
@@ -633,7 +633,7 @@ trivial u = trans (trans t1 t2) (neutl u)
           \inferrule*[right=\textsc{Res.}]{\neg P \lor A \quad \neg A' \lor \neg Q \lor \boxed{B}}{\sigma(\neg P \lor \neg Q \lor \boxed{B})}
         \end{mathpar}
         \begin{mathpar}
-          \inferrule*[right=\textsc{Fac.}]{\neg A \lor \neg A' \lor \neg P \lor \boxed{B}}{\sigma(\neg A \lor \neg P \lor \boxed{B})}
+          \inferrule*[right=\textsc{Fac.}]{\neg A \lor \neg A' \lor \neg P \lor \boxed{B}}{\sigma(\neg A' \lor \neg P \lor \boxed{B})}
         \end{mathpar}
         \begin{mathpar}
           \inferrule*[right=\textsc{Eq.Res.}]{s \neq t \lor \neg P \lor \boxed{A}}{\sigma(\neg P \lor \boxed{A})}
@@ -662,7 +662,7 @@ trivial u = trans (trans t1 t2) (neutl u)
           \inferrule*[right=\textsc{Res.}]{\neg P \lor A \quad \neg A' \lor \neg Q \lor \boxed{B}}{\sigma(\neg P \lor \neg Q \lor \boxed{B})}
         \end{mathpar}
         \begin{mathpar}
-          \inferrule*[right=\textsc{Fac.}]{\neg A \lor \neg A' \lor \neg P \lor \boxed{B}}{\sigma(\neg A \lor \neg P \lor \boxed{B})}
+          \inferrule*[right=\textsc{Fac.}]{\neg A \lor \neg A' \lor \neg P \lor \boxed{B}}{\sigma(\neg A' \lor \neg P \lor \boxed{B})}
         \end{mathpar}
         \begin{mathpar}
           \inferrule*[right=\textsc{Eq.Res.}]{s \neq t \lor \neg P \lor \boxed{A}}{\sigma(\neg P \lor \boxed{A})}
@@ -680,7 +680,7 @@ trivial u = trans (trans t1 t2) (neutl u)
           \inferrule*[right=\textsc{Res.}]{P \to A \quad A' \land Q \to \boxed{B}}{\sigma(P \land Q \to \boxed{B})}
         \end{mathpar}
         \begin{mathpar}
-          \inferrule*[right=\textsc{Fac.}]{A \land A' \land P \to \boxed{B}}{\sigma(A \land P \to \boxed{B})}
+          \inferrule*[right=\textsc{Fac.}]{A \land A' \land P \to \boxed{B}}{\sigma(A' \land P \to \boxed{B})}
         \end{mathpar}
         \begin{mathpar}
           \inferrule*[right=\textsc{Eq.Res.}]{s = t \land P \to \boxed{A}}{\sigma(P \to \boxed{A})}
@@ -710,7 +710,7 @@ trivial u = trans (trans t1 t2) (neutl u)
           \inferrule*[right=\textsc{Res.}]{P \to A \quad A' \land Q \to \boxed{B}}{\sigma(P \land Q \to \boxed{B})}
         \end{mathpar}
         \begin{mathpar}
-          \inferrule*[right=\textsc{Fac.}]{A \land A' \land P \to \boxed{B}}{\sigma(A \land P \to \boxed{B})}
+          \inferrule*[right=\textsc{Fac.}]{A \land A' \land P \to \boxed{B}}{\sigma(A' \land P \to \boxed{B})}
         \end{mathpar}
         \begin{mathpar}
           \inferrule*[right=\textsc{Eq.Res.}]{s = t \land P \to \boxed{A}}{\sigma(P \to \boxed{A})}
